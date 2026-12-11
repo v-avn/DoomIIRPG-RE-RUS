@@ -1,7 +1,5 @@
 # Doom II RPG — русская сборка (PC-порт)
 
-![image](https://github.com/Erick194/DoomIIRPG-RE/assets/41172072/6249f7bd-18e6-4838-b1ec-8654d18cc1b4)
-
 Русская локализация PC-порта **Doom II RPG**. Проект основан на
 [DoomIIRPG-RE](https://github.com/Erick194/DoomIIRPG-RE) — обратной разработке
 мобильной версии игры, выполненной **GEC** (Erick Vásquez García).
@@ -77,6 +75,8 @@ cmake --build build --config Release --parallel
 приоритет над встроенными.
 
 ## Комикс
+
+Переведённый комикс в высоком разрешении: [Google Drive](https://drive.google.com/drive/folders/12pcnajFY7sJC3n8L4BsbXrBgti8_Bfp2).
 
 - 39 страниц iPhone-версии, имена совпадают с ресурсами IPA
   (например, `comic\iPhone page 1a.bmp`).
