@@ -336,14 +336,26 @@ void Graphics::drawRegion(Image* img, int texX, int texY, int texW, int texH, in
         data = (uint16_t*)std::malloc(w * h * sizeof(uint16_t));
         img->isTransparentMask = false;
 
-        for (w = 0; w < piDIB->height; w++) {
-            for (h = 0; h < piDIB->width; h++) {
-                uint16_t rgb = piDIB->pRGB565[piDIB->pBmp[piDIB->width * w + h]];
-                if (rgb == 0xf81f) {
-                    img->isTransparentMask = true;
+        if (piDIB->pPixels565 != nullptr) {
+            // [LOC] True-color image (24-bit BMP): pixels are already in RGB565.
+            for (w = 0; w < piDIB->height; w++) {
+                for (h = 0; h < piDIB->width; h++) {
+                    if (data != nullptr) {
+                        data[(w * img->texWidth) + h] = piDIB->pPixels565[piDIB->width * w + h];
+                    }
                 }
-                if (data != nullptr) {
-                    data[(w * img->texWidth) + h] = rgb;
+            }
+        }
+        else {
+            for (w = 0; w < piDIB->height; w++) {
+                for (h = 0; h < piDIB->width; h++) {
+                    uint16_t rgb = piDIB->pRGB565[piDIB->pBmp[piDIB->width * w + h]];
+                    if (rgb == 0xf81f) {
+                        img->isTransparentMask = true;
+                    }
+                    if (data != nullptr) {
+                        data[(w * img->texWidth) + h] = rgb;
+                    }
                 }
             }
         }
@@ -645,7 +657,7 @@ void Graphics::drawChar(Image* img, char c, int x, int y, int rotateMode) {
     int renderMode, index1, index2;
 
     loc->getCharIndices(c, &index1, &index2);
-    if (((143 < (uint32_t)index1) || (index2 < 0)) || (0x8f < index2)) {
+    if (((211 < (uint32_t)index1) || (index2 < 0)) || (0x8f < index2)) {
         index1 = 30;
         index2 = 0;
     }

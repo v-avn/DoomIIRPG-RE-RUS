@@ -19,5 +19,9 @@ IDIB::~IDIB() {
             std::free(this->pRGB565);
             this->pRGB565 = nullptr;
         }
+        if (this->pPixels565) {
+            std::free(this->pPixels565);
+            this->pPixels565 = nullptr;
+        }
     }
 }
