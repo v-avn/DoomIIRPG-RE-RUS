@@ -37,6 +37,7 @@ public:
 	~InputStream();
     uint8_t* getTop();
     const uint8_t* getData();
+    uint32_t getCursor() const;
     int getFileSize();
     void offsetCursor(int offset);
 	bool startup();

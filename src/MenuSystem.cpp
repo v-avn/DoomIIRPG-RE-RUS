@@ -25,6 +25,7 @@
 #include "ComicBook.h"
 #include "Enums.h"
 #include "Input.h"
+#include "KeyNames.h"
 #include "Menus.h"
 #include "SDLGL.h"
 #include "Utils.h"
@@ -738,7 +739,7 @@ void MenuSystem::paint(Graphics* graphics) {
 		}
 		else {
 			graphics->drawImage(this->imgGameMenuBackground, 0, 0, 0, 0, 0);
-			yPos = 20 + (Applet::IOS_HEIGHT - this->imgGameMenuPanelbottom->height);
+			yPos = Applet::IOS_HEIGHT - (this->imgGameMenuPanelbottom->height >> 1);
 			// Health
 			textBuffer1->setLength(0);
 			textBuffer1->append(app->player->ce->getStat(Enums::STAT_HEALTH))->append("/")->append(app->player->ce->getStat(Enums::STAT_MAX_HEALTH));
@@ -754,9 +755,9 @@ void MenuSystem::paint(Graphics* graphics) {
 				textBuffer2->insert(' ', 0);
 			}
 			textBuffer1->append(textBuffer2);
-			graphics->drawString(textBuffer1, app->canvas->SCR_CX, yPos + 3, 3);
-			graphics->drawImage(this->imgGameMenuHealth, ((Applet::IOS_WIDTH - textBuffer1->getStringWidth()) >> 1) - 5, yPos + 3, 10, 0, 0);
-			graphics->drawImage(this->imgGameMenuShield, ((textBuffer1->getStringWidth() + Applet::IOS_WIDTH) >> 1) + 5, yPos + 3, 6, 0, 0);
+			graphics->drawString(textBuffer1, app->canvas->SCR_CX, yPos, 3);
+			graphics->drawImage(this->imgGameMenuHealth, ((Applet::IOS_WIDTH - textBuffer1->getStringWidth()) >> 1) - 5, yPos, 10, 0, 0);
+			graphics->drawImage(this->imgGameMenuShield, ((textBuffer1->getStringWidth() + Applet::IOS_WIDTH) >> 1) + 5, yPos, 6, 0, 0);
 		}
 	}
 	else if ((this->menu == Menus::MENU_END_RANKING) || (this->menu == Menus::MENU_LEVEL_STATS)) {
@@ -907,6 +908,16 @@ LABEL_61:
 	numItems = this->numItems;
 	v79 = 0;
 	v78 = menuRect[2] / Applet::CHAR_SPACING[app->fontType];
+	int itemButtonHeight;
+	if (this->menu >= Menus::MENU_VENDING_MACHINE && this->menu <= Menus::MENU_VENDING_MACHINE_LAST) {
+		itemButtonHeight = this->imgVendingButtonLarge->height;
+	}
+	else if (this->menu >= Menus::MENU_INGAME) {
+		itemButtonHeight = this->imgInGameMenuOptionButton->height;
+	}
+	else {
+		itemButtonHeight = this->imgMenuBtnBackground->height;
+	}
 
 	while (v79 < numItems && v33 < app->canvas->menuRect[3])
 	{
@@ -962,7 +973,16 @@ LABEL_61:
 					v42 = v40 >> 1;
 					if (action)
 					{
-						v81 = menuRect[0] + (this->menuItem_width >> 1) - v42;
+						bool centerMenuItems = (this->menu == Menus::MENU_MAIN) ||
+							(this->menu == Menus::MENU_MAIN_OPTIONS) ||
+							(this->menu == Menus::MENU_MAIN_OPTIONS_INPUT) ||
+							(this->menu == Menus::MENU_MAIN_MINIGAME) ||
+							(this->menu == Menus::MENU_MAIN_HELP);
+						int centerWidth = centerMenuItems ? menuRect[2] : this->menuItem_width;
+						v81 = menuRect[0] + (centerWidth >> 1) - v42;
+						if (centerMenuItems && (v79 == this->selectedIndex)) {
+							v81 -= 8;
+						}
 						goto LABEL_130;
 					}
 					v81 = menuRect[0] + (menuRect[2] >> 1) - v42;
@@ -988,6 +1008,8 @@ LABEL_61:
 
 					if (action)
 						v81 = flags;
+
+
 
 					textField2 = items->textField2;
 					if (textField2 != 3072)
@@ -1029,16 +1051,16 @@ LABEL_61:
 							if (j != 0) {
 								textBuffer2->setLength(0);
 								if (keyMappingTemp[items->param].keyBinds[this->nextMsg % j] & IS_CONTROLLER_BUTTON) {
-									textBuffer2->append(buttonNames[keyMappingTemp[items->param].keyBinds[this->nextMsg % j] & ~(IS_CONTROLLER_BUTTON | IS_MOUSE_BUTTON)]);
+									textBuffer2->append(LocalizedGamepadName(keyMappingTemp[items->param].keyBinds[this->nextMsg % j] & ~(IS_CONTROLLER_BUTTON | IS_MOUSE_BUTTON)));
 								}
 								else {
-									textBuffer2->append((char*)SDL_GetScancodeName((SDL_Scancode)keyMappingTemp[items->param].keyBinds[this->nextMsg % j]));
+									textBuffer2->append(LocalizedScancodeName((SDL_Scancode)keyMappingTemp[items->param].keyBinds[this->nextMsg % j]));
 								}
 							}
 						}
 						
 						if (action) {
-							graphics->drawString(textBuffer2, v45, v80 + (this->menuItem_height >> 1), 10);
+							graphics->drawString(textBuffer2, v45, v80 + (itemButtonHeight >> 1), 10);
 						}
 						else {
 							graphics->drawString(textBuffer2, v45, v80, 24);
@@ -1064,7 +1086,7 @@ LABEL_61:
 				if (this->type != 5 && this->type != 7 && this->menu != Menus::MENU_VENDING_MACHINE_CANT_BUY && this->menu != Menus::MENU_VENDING_MACHINE_DETAILS && this->menu != Menus::MENU_VENDING_MACHINE_CONFIRM && v79 == this->selectedIndex) {
 					int n11 = v81 + canvas->OSC_CYCLE[app->time / 100 % 4];
 					if (action) {
-						graphics->drawCursor(n11 + 3, v80 + (this->menuItem_height >> 1) - 8, 8);
+						graphics->drawCursor(n11 + 3, v80 + (itemButtonHeight >> 1) - 8, 8);
 					}
 					else {
 						graphics->drawCursor(n11 + 3, v80, 8);
@@ -1073,14 +1095,14 @@ LABEL_61:
 				}
 
 				if (action)
-					graphics->drawString(textBuffer1, v81, v80 + (this->menuItem_height >> 1), 2);
+					graphics->drawString(textBuffer1, v81, v80 + (itemButtonHeight >> 1), 2);
 				else
 					LABEL_132:
 				graphics->drawString(textBuffer1, v81, v80, 0);
 
 
 				if (isScrollBar || isScrollBarTwo) { //[GEC] New system
-					this->drawCustomScrollbar(graphics, items, textBuffer1, (action) ? v80 + (this->menuItem_height >> 1) : v80);
+					this->drawCustomScrollbar(graphics, items, textBuffer1, (action) ? v80 + (itemButtonHeight >> 1) : v80);
 				}
 				
 				if (items->flags & Menus::ITEM_DISABLED) {
@@ -1175,7 +1197,7 @@ LABEL_61:
 	if (this->setBinding) {
 		graphics->FMGL_fillRect(0, 0, Applet::IOS_WIDTH, Applet::IOS_HEIGHT, 0, 0, 0, 0.75f);
 		textBuffer1->setLength(0);
-		textBuffer1->append("Press New Key For");
+		textBuffer1->append("\xC9\xDC\xE2\xE8\xE4 \xE9\xEA\xDE\xEF\xFA \xE6\xE7\xDC\xDE\xE4\xF4\xEF \xE0\xE7\xFB");
 		graphics->drawString(textBuffer1, canvas->SCR_CX, canvas->SCR_CY, Graphics::ANCHORS_CENTER);
 		textBuffer1->setLength(0);
 		app->localization->composeTextField(this->items[this->selectedIndex].textField, textBuffer1);
@@ -1396,22 +1418,22 @@ void MenuSystem::initMenu(int menu) {
 
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT2
 			textbuff->setLength(0);
-			textbuff->append("Sound");
+			textbuff->append("\xC3\xDE\xEF\xE6");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT3
 			textbuff->setLength(0);
-			textbuff->append("Video");
+			textbuff->append("\xBE\xE4\xE0\xE1\xEA");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT4
 			textbuff->setLength(0);
-			textbuff->append("Input");
+			textbuff->append("\xBE\xDE\xEA\xE0");
 			app->localization->addTextArg(textbuff);
 
 			/*this->items[this->numItems++].Set(MenuSystem::EMPTY_TEXT, MenuSystem::EMPTY_TEXT, Menus::ITEM_NOSELECT | Menus::ITEM_PADDING, 0, 16, MenuSystem::EMPTY_TEXT);
@@ -1421,10 +1443,10 @@ void MenuSystem::initMenu(int menu) {
 			this->items[this->numItems++].Set(Localization::STRINGID(Strings::FILE_MENUSTRINGS, MenuStrings::ARGUMENT2), MenuSystem::EMPTY_TEXT, Menus::ITEM_SCROLLBARTWO, Menus::ACTION_CHANGEMUSICVOLUME, 2, MenuSystem::EMPTY_TEXT);
 
 			textbuff->setLength(0);
-			textbuff->append("SoundFx Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xF9\xF0\xF0\xE1\xE6\xEE\xEA\xDE:");
 			app->localization->addTextArg(textbuff);
 			textbuff->setLength(0);
-			textbuff->append("Music Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xE8\xEF\xE3\xF7\xE6\xE4:");
 			app->localization->addTextArg(textbuff);
 			if (!isUserMusicOn()) {
 				this->items[3].flags |= Menus::ITEM_DISABLEDTWO;
@@ -1446,10 +1468,10 @@ void MenuSystem::initMenu(int menu) {
 			this->items[this->numItems++].Set(Localization::STRINGID(Strings::FILE_MENUSTRINGS, MenuStrings::ARGUMENT2), MenuSystem::EMPTY_TEXT, Menus::ITEM_SCROLLBARTWO, Menus::ACTION_CHANGEMUSICVOLUME, 2, MenuSystem::EMPTY_TEXT);
 
 			textbuff->setLength(0);
-			textbuff->append("SoundFx Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xF9\xF0\xF0\xE1\xE6\xEE\xEA\xDE:");
 			app->localization->addTextArg(textbuff);
 			textbuff->setLength(0);
-			textbuff->append("Music Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xE8\xEF\xE3\xF7\xE6\xE4:");
 			app->localization->addTextArg(textbuff);
 			if (!isUserMusicOn()) {
 				this->items[3].flags |= Menus::ITEM_DISABLEDTWO;
@@ -1625,10 +1647,10 @@ void MenuSystem::initMenu(int menu) {
 				this->items[this->numItems++].Set(Localization::STRINGID(Strings::FILE_MENUSTRINGS, MenuStrings::ARGUMENT2), MenuSystem::EMPTY_TEXT, Menus::ITEM_SCROLLBAR, Menus::ACTION_CHANGEMUSICVOLUME, 2, MenuSystem::EMPTY_TEXT);
 				this->items[this->numItems++].Set(MenuSystem::EMPTY_TEXT, MenuSystem::EMPTY_TEXT, 1, 0, 0, MenuSystem::EMPTY_TEXT);
 				textbuff->setLength(0);
-				textbuff->append(" SoundFx Volume");
+				textbuff->append(" \xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xF9\xF0\xF0\xE1\xE6\xEE\xEA\xDE");
 				app->localization->addTextArg(textbuff);
 				textbuff->setLength(0);
-				textbuff->append(" Music Volume");
+				textbuff->append(" \xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xE8\xEF\xE3\xF7\xE6\xE4");
 				app->localization->addTextArg(textbuff);
 				if (!isUserMusicOn()) {
 					this->items[3].flags |= Menus::ITEM_DISABLEDTWO;
@@ -1790,7 +1812,7 @@ void MenuSystem::initMenu(int menu) {
 				this->items[this->numItems++].Set(MenuSystem::EMPTY_TEXT, MenuSystem::EMPTY_TEXT, 1, 0, 0, MenuSystem::EMPTY_TEXT);
 
 				textbuff->setLength(0);
-				textbuff->append(" Alpha");
+				textbuff->append(" \xCB\xEC\xEA\xE3\xEC\xDC\xF3\xE9\xEA\xED\xEE\xF8");
 				app->localization->addTextArg(textbuff);
 			}
 
@@ -2328,13 +2350,13 @@ void MenuSystem::initMenu(int menu) {
 			}
 
 			textbuff->setLength(0);
-			textbuff->append("Sound Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4 \xE3\xDE\xEF\xE6\xDC");
 			app->localization->addTextArg(textbuff);
 			textbuff->setLength(0);
-			textbuff->append("SoundFx Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xF9\xF0\xF0\xE1\xE6\xEE\xEA\xDE:");
 			app->localization->addTextArg(textbuff);
 			textbuff->setLength(0);
-			textbuff->append("Music Volume:");
+			textbuff->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xE8\xEF\xE3\xF7\xE6\xE4:");
 			app->localization->addTextArg(textbuff);
 			if (!isUserMusicOn()) {
 				this->items[3].flags |= Menus::ITEM_DISABLEDTWO;
@@ -2374,36 +2396,36 @@ void MenuSystem::initMenu(int menu) {
 			}
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Video Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4 \xDE\xE4\xE0\xE1\xEA");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT2, ARGUMENT3
 			textbuff->setLength(0);
-			textbuff->append("Window Mode:");
+			textbuff->append("\xCC\xE1\xE2\xE4\xE8 \xEA\xE6\xE9\xDC:");
 			app->localization->addTextArg(textbuff);
 			int windowMode = CAppContainer::getInstance()->sdlGL->windowMode;
 			textbuff->setLength(0);
 			if (windowMode == 0) {
-				textbuff->append("Windowed");
+				textbuff->append("\xBE \xEA\xE6\xE9\xE1");
 			}
 			else if (windowMode == 1) {
-				textbuff->append("Borderless");
+				textbuff->append("\xBD\xE1\xE3 \xEC\xDC\xE8\xE6\xE4");
 			}
 			else if (windowMode == 2) {
-				textbuff->append("FullScreen");
+				textbuff->append("\xCB\xEA\xE7\xE9\xF7\xE5 \xF9\xE6\xEC\xDC\xE9");
 			}
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT4
 			textbuff->setLength(0);
-			textbuff->append("VSync:");
+			textbuff->append("\xBE\xE1\xEC\xEE. \xED\xE4\xE9\xF1\xEC.:");
 			app->localization->addTextArg(textbuff);
 			this->items[2].textField2 = this->onOffValue(CAppContainer::getInstance()->sdlGL->vSync);
 
 			// ARGUMENT5,  ARGUMENT6
 			int resolutionIndex = CAppContainer::getInstance()->sdlGL->resolutionIndex;
 			textbuff->setLength(0);
-			textbuff->append("Resolution:");
+			textbuff->append("\xCC\xDC\xE3\xEC\xE1\xF4\xE1\xE9\xE4\xE1:");
 			app->localization->addTextArg(textbuff);
 			textbuff->setLength(0);
 			textbuff->append("(")->append(sdlResVideoModes[resolutionIndex].width)->append("x")->append(sdlResVideoModes[resolutionIndex].height)->append(")");
@@ -2423,7 +2445,7 @@ void MenuSystem::initMenu(int menu) {
 
 			// ARGUMENT8
 			textbuff->setLength(0);
-			textbuff->append("Apply Changes");
+			textbuff->append("\xCB\xEC\xE4\xE8\xE1\xE9\xE4\xEE\xF8");
 			app->localization->addTextArg(textbuff);
 
 			break;
@@ -2451,22 +2473,22 @@ void MenuSystem::initMenu(int menu) {
 			}
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Input Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4 \xDE\xDE\xEA\xE0\xDC");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT2
 			textbuff->setLength(0);
-			textbuff->append("Touch Controls");
+			textbuff->append("\xCD\xE1\xE9\xED\xEA\xEC");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT3
 			textbuff->setLength(0);
-			textbuff->append("Bindings      ");
+			textbuff->append("\xCC\xDC\xED\xE6\xE7\xDC\xE0\xE6\xDC");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT4
 			textbuff->setLength(0);
-			textbuff->append("Controller    ");
+			textbuff->append("\xC6\xEA\xE9\xEE\xEC\xEA\xE7\xE7\xE1\xEC");
 			app->localization->addTextArg(textbuff);
 			break;
 		}
@@ -2487,7 +2509,7 @@ void MenuSystem::initMenu(int menu) {
 			
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Touch Controls Options");
+			textbuff->append("\xCD\xE1\xE9\xED\xEA\xEC\xE9\xEA\xE1 \xEF\xEB\xEC\xDC\xDE\xE7\xE1\xE9\xE4\xE1");
 			app->localization->addTextArg(textbuff);
 
 			this->loadMenuItems(Menus::MENU_INGAME_CONTROLS, 0, -1);
@@ -2503,10 +2525,10 @@ void MenuSystem::initMenu(int menu) {
 			}
 
 			if (app->canvas->isFlipControls) {
-				this->items[itemIndx + 1].textField2 = Localization::STRINGID(Strings::FILE_MENUSTRINGS, (short)197);
+				this->items[itemIndx + 1].textField2 = Localization::STRINGID(Strings::FILE_MENUSTRINGS, (short)143); // Sprava
 			}
 			else {
-				this->items[itemIndx + 1].textField2 = Localization::STRINGID(Strings::FILE_MENUSTRINGS, (short)198);
+				this->items[itemIndx + 1].textField2 = Localization::STRINGID(Strings::FILE_MENUSTRINGS, (short)142); // Sleva
 			}
 
 			// [GEC]
@@ -2522,7 +2544,7 @@ void MenuSystem::initMenu(int menu) {
 
 				// ARGUMENT2
 				textbuff->setLength(0);
-				textbuff->append("Alpha:");
+				textbuff->append("\xCB\xEC\xEA\xE3\xEC\xDC\xF3\xE9\xEA\xED\xEE\xF8:");
 				app->localization->addTextArg(textbuff);
 			}
 			break;
@@ -2561,107 +2583,107 @@ void MenuSystem::initMenu(int menu) {
 
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Bindings Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4 \xEC\xDC\xED\xE6\xE7\xDC\xE0\xE6\xE4");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT2
 			textbuff->setLength(0);
-			textbuff->append("MOVEMENT");
+			textbuff->append("\xC0\xBE\xC4\xC2\xC1\xC9\xC4\xC1");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT3
 			textbuff->setLength(0);
-			textbuff->append("Unbound");
+			textbuff->append("\xC9\xE1 \xE9\xDC\xE3\xE9\xDC\xF3\xE1\xE9\xEA");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT4
 			textbuff->setLength(0);
-			textbuff->append("Move Forward:");
+			textbuff->append("\xBE\xEB\xE1\xEC\xFD\xE0:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT5
 			textbuff->setLength(0);
-			textbuff->append("Move Backward:");
+			textbuff->append("\xC9\xDC\xE3\xDC\xE0:");
 			app->localization->addTextArg(textbuff);
 			
 			// ARGUMENT6
 			textbuff->setLength(0);
-			textbuff->append("Move Left:");
+			textbuff->append("\xBE\xE7\xE1\xDE\xEA:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT7
 			textbuff->setLength(0);
-			textbuff->append("Move Right:");
+			textbuff->append("\xBE\xEB\xEC\xDC\xDE\xEA:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT8
 			textbuff->setLength(0);
-			textbuff->append("Turn Left:");
+			textbuff->append("\xCB\xEA\xDE\xEA\xEC\xEA\xEE \xDE\xE7\xE1\xDE\xEA:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT9
 			textbuff->setLength(0);
-			textbuff->append("Turn Right:");
+			textbuff->append("\xCB\xEA\xDE\xEA\xEC\xEA\xEE \xDE\xEB\xEC\xDC\xDE\xEA:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT10
 			textbuff->setLength(0);
-			textbuff->append("OTHER");
+			textbuff->append("\xC0\xCC\xCF\xBF\xCA\xC1");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT11
 			textbuff->setLength(0);
-			textbuff->append("Atk/Talk/Use:");
+			textbuff->append("\xBC\xEE\xDC\xE6\xDC/\xC0\xE4\xDC\xE7\xEA\xDF/\xC4\xED\xEB.:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT12
 			textbuff->setLength(0);
-			textbuff->append("Next Weapon:");
+			textbuff->append("\xCD\xE7\xE1\xE0. \xEA\xEC\xEF\xE2\xE4\xE1:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT13
 			textbuff->setLength(0);
-			textbuff->append("Prev Weapon:");
+			textbuff->append("\xCB\xEC\xE1\xE0. \xEA\xEC\xEF\xE2\xE4\xE1:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT14
 			textbuff->setLength(0);
-			textbuff->append("Pass Turn:");
+			textbuff->append("\xCB\xEC\xEA\xEB\xEF\xED\xE6 \xF1\xEA\xE0\xDC:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT15
 			textbuff->setLength(0);
-			textbuff->append("Automap:");
+			textbuff->append("\xC6\xDC\xEC\xEE\xDC:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT16
 			textbuff->setLength(0);
-			textbuff->append("Menu Open/Back:");
+			textbuff->append("\xC8\xE1\xE9\xFA/\xC9\xDC\xE3\xDC\xE0:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT17
 			textbuff->setLength(0);
-			textbuff->append("Menu Items/Info:");
+			textbuff->append("\xCB\xEC\xE1\xE0\xE8\xE1\xEE\xF7/\xC4\xE9\xF0\xEA:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT18
 			textbuff->setLength(0);
-			textbuff->append("Menu Drinks:");
+			textbuff->append("\xC9\xDC\xEB\xE4\xEE\xE6\xE4:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT19
 			textbuff->setLength(0);
-			textbuff->append("Menu PDA:");
+			textbuff->append("\xC6\xCB\xC6:");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT20
 			textbuff->setLength(0);
-			textbuff->append("Bot Dis/Ret:");
+			textbuff->append("\xBD\xEA\xEE: \xDE\xE6\xE7/\xDE\xF7\xE6\xE7");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT21
 			textbuff->setLength(0);
-			textbuff->append("Reset Binds");
+			textbuff->append("\xCD\xDD\xEC\xEA\xED\xE4\xEE\xF8 \xE6\xE7\xDC\xDE\xE4\xF4\xE4");
 			app->localization->addTextArg(textbuff);
 
 			break;
@@ -2693,22 +2715,22 @@ void MenuSystem::initMenu(int menu) {
 
 			// ARGUMENT1
 			textbuff->setLength(0);
-			textbuff->append("Controller Options");
+			textbuff->append("\xC9\xDC\xED\xEE\xEC\xEA\xE5\xE6\xE4 \xE6\xEA\xE9\xEE\xEC\xEA\xE7\xE7\xE1\xEC\xDC");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT2
 			textbuff->setLength(0);
-			textbuff->append("Vibration");
+			textbuff->append("\xBE\xE4\xDD\xEC\xDC\xF2\xE4\xFB");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT3
 			textbuff->setLength(0);
-			textbuff->append("Vibration Intensity");
+			textbuff->append("\xCD\xE4\xE7\xDC \xDE\xE4\xDD\xEC\xDC\xF2\xE4\xE4");
 			app->localization->addTextArg(textbuff);
 
 			// ARGUMENT4
 			textbuff->setLength(0);
-			textbuff->append("Deadzone");
+			textbuff->append("\xC8\xFD\xEC\xEE\xDE\xDC\xFB \xE3\xEA\xE9\xDC");
 			app->localization->addTextArg(textbuff);
 		
 			break;
@@ -2833,6 +2855,12 @@ void MenuSystem::handleMenuEvents(int key, int keyAction) {
 
 	if (this->menu == Menus::MENU_COMIC_BOOK) { // [GEC]
 		CAppContainer::getInstance()->app->comicBook->handleComicBookEvents(key, keyAction);
+		// [LOC] The comic handles left/right swipes itself; do not let the
+		// hidden menu scroll its items underneath (that could reach an
+		// invalid localization string and abort).
+		if (keyAction == Enums::ACTION_LEFT || keyAction == Enums::ACTION_RIGHT) {
+			return;
+		}
 	}
 
 	if (!this->changeValues) { // Old changeSfxVolume
@@ -5185,12 +5213,14 @@ void MenuSystem::drawSoftkeyButtons(Graphics* graphics)
 	fmButton* button;
 	int curFontType;
 	int strX, strY;
+	int drawFlags = 36;
 
 	textBuff = app->localization->getSmallBuffer();
 
 	button = this->m_menuButtons->GetButton(11);
 	if (button->drawButton)
 	{
+		drawFlags = 36;
 		curFontType = app->fontType;
 		app->setFont(0);
 
@@ -5206,7 +5236,8 @@ void MenuSystem::drawSoftkeyButtons(Graphics* graphics)
 					9, 268, 0, 0, 2);
 			}
 
-			strX = 42;
+			strX = 9 + (app->hud->imgInGameMenuSoftkey->width >> 1);
+			drawFlags = 33;
 			strY = 295;
 		}
 		else if (this->menu <= Menus::MENU_ITEMS_HOLY_WATER_MAX) {
@@ -5235,13 +5266,14 @@ void MenuSystem::drawSoftkeyButtons(Graphics* graphics)
 		textBuff->setLength(0);
 		app->localization->composeText(3, 80, textBuff);
 		textBuff->dehyphenate();
-		graphics->drawString(textBuff, strX, strY, 36);
+		graphics->drawString(textBuff, strX, strY, drawFlags);
 		app->setFont(curFontType);
 	}
 
 	button = this->m_menuButtons->GetButton(15);
 	if (button->drawButton)
 	{
+		drawFlags = 40;
 		curFontType = app->fontType;
 		app->setFont(0);
 
@@ -5258,7 +5290,8 @@ void MenuSystem::drawSoftkeyButtons(Graphics* graphics)
 					372, 268, 0, 0, 2);
 			}
 
-			strX = 448;
+			strX = 372 + (app->hud->imgInGameMenuSoftkey->width >> 1);
+			drawFlags = 33;
 			strY = 295;
 		}
 		else if (this->menu <= Menus::MENU_ITEMS_HOLY_WATER_MAX) {
@@ -5284,9 +5317,17 @@ void MenuSystem::drawSoftkeyButtons(Graphics* graphics)
 		}
 
 		textBuff->setLength(0);
-		textBuff->append((this->menu <= Menus::MENU_ITEMS_HOLY_WATER_MAX) ? "Resume" : "Exit");
+		if ((this->menu >= Menus::MENU_INGAME) && (this->menu <= Menus::MENU_ITEMS_HOLY_WATER_MAX)) {
+			textBuff->append("\xBE\xE1\xEC\xE9\xEF\xEE\xF8\xED\xFB"); // Vernutsya
+		}
+		else if (this->menu <= Menus::MENU_ITEMS_HOLY_WATER_MAX) {
+			textBuff->append("\xCB\xEC\xEA\xE0\xEA\xE7\xE2\xE4\xEE\xF8"); // Prodolzhit
+		}
+		else {
+			textBuff->append("\xBE\xF7\xF1\xEA\xE0"); // Vyhod
+		}
 		textBuff->dehyphenate();
-		graphics->drawString(textBuff, strX, strY, 40);
+		graphics->drawString(textBuff, strX, strY, drawFlags);
 		app->setFont(curFontType);
 	}
 
@@ -5631,7 +5672,7 @@ void MenuSystem::drawOptionsScreen(Graphics* graphics)
 			}
 		}
 		v64->setLength(0);
-		v64->append("SoundFx Volume");
+		v64->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xF9\xF0\xF0\xE1\xE6\xEE\xEA\xDE");
 		v64->dehyphenate();
 		graphics->drawString(v64, v23 + 4, v19 + 10, 20);
 		v25 = app->sound;
@@ -5677,7 +5718,7 @@ void MenuSystem::drawOptionsScreen(Graphics* graphics)
 		}
 		v34 = v29 + v70 + 8;
 		v64->setLength(0);
-		v64->append("Music Volume");
+		v64->append("\xBF\xEC\xEA\xE8\xE6\xEA\xED\xEE\xF8 \xE8\xEF\xE3\xF7\xE6\xE4");
 		v64->dehyphenate();
 
 		if (!this->isUserMusicOn()) {
@@ -5742,7 +5783,7 @@ void MenuSystem::drawOptionsScreen(Graphics* graphics)
 			}
 		}
 		v64->setLength( 0);
-		v64->append("Alpha");
+		v64->append("\xCB\xEC\xEA\xE3\xEC\xDC\xF3\xE9\xEA\xED\xEE\xF8");
 		v64->dehyphenate();
 		graphics->drawString(v64, v44 + 4, v42 + 10, 20);
 		buttonsAlpha = app->canvas->m_controlAlpha;

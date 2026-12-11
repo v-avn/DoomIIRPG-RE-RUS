@@ -2,6 +2,8 @@
 #include <cstdio>
 
 #include "JavaStream.h"
+#include "EmbeddedAssets.h"
+#include <cstring>
 #include "CAppContainer.h"
 #include "App.h"
 #include "ZipFile.h"
@@ -59,6 +61,10 @@ const uint8_t* InputStream::getData() {
     return this->data;
 }
 
+uint32_t InputStream::getCursor() const {
+    return this->cursor;
+}
+
 int InputStream::getFileSize() {
     return this->fileSize;
 }
@@ -73,6 +79,43 @@ bool InputStream::loadFile(const char* fileName, int loadType) {
 	this->cursor = 0;
 
 	if (loadType == LT_RESOURCE) {
+		// [LOC] External overlay: prefer an explicit relative path (e.g.
+		// comic/iPhone page 1a.bmp), then assets/<name>, then
+		// Doom2rpg.app/assets/<name>.
+		char overlayPath[2048];
+		FILE* overlay = std::fopen(fileName, "rb");
+		if (overlay == nullptr) {
+			std::strncpy(overlayPath, "assets/", sizeof(overlayPath));
+			std::strncat(overlayPath, fileName, sizeof(overlayPath) - std::strlen(overlayPath) - 1);
+			overlay = std::fopen(overlayPath, "rb");
+		}
+		if (overlay == nullptr) {
+			std::strncpy(overlayPath, dir, sizeof(overlayPath));
+			std::strncat(overlayPath, "/assets/", sizeof(overlayPath) - std::strlen(overlayPath) - 1);
+			std::strncat(overlayPath, fileName, sizeof(overlayPath) - std::strlen(overlayPath) - 1);
+			overlay = std::fopen(overlayPath, "rb");
+		}
+		if (overlay != nullptr) {
+			std::fseek(overlay, 0, SEEK_END);
+			this->fileSize = (int)std::ftell(overlay);
+			std::fseek(overlay, 0, SEEK_SET);
+			this->data = (uint8_t*)std::malloc(this->fileSize);
+			std::fread(this->data, sizeof(uint8_t), this->fileSize, overlay);
+			std::fclose(overlay);
+			return true;
+		}
+
+		// [LOC] Built-in assets (compiled into the executable).
+		const EmbeddedAsset* embedded = FindEmbeddedAsset(fileName);
+		if (embedded != nullptr) {
+			this->fileSize = (int)embedded->size;
+			this->data = (uint8_t*)std::malloc(this->fileSize);
+			if (this->data != nullptr) {
+				std::memcpy(this->data, embedded->data, this->fileSize);
+				return true;
+			}
+		}
+
 		strncpy(namePath, "Payload/Doom2rpg.app/Packages/", sizeof(namePath));
 		strncat(namePath, fileName, sizeof(namePath));
 		//printf("namePath %s\n", namePath);

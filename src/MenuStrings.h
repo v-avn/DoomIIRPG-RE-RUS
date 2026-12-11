@@ -188,8 +188,8 @@ public:
     static constexpr int16_t HELP_TITLE = 139;
     static constexpr int16_t PRESS_OK_TO_LABEL = 140;
     static constexpr int16_t DOOM_2_RPG_LABEL = 141;
-    static constexpr int16_t ON_LABEL = 142;
-    static constexpr int16_t OFF_LABEL = 143;
+    static constexpr int16_t ON_LABEL = 197;
+    static constexpr int16_t OFF_LABEL = 198;
     static constexpr int16_t SOUND_LABEL = 144;
     static constexpr int16_t SOUND_MUSIC_VOLUME = 145;
     static constexpr int16_t EFFECTS_LABEL = 146;

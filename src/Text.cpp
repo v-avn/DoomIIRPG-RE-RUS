@@ -1,5 +1,6 @@
 #include <stdexcept>
 #include <algorithm>
+#include <cstdio>
 
 #include "CAppContainer.h"
 #include "App.h"
@@ -286,6 +287,8 @@ void Localization::composeText(int16_t n, int16_t n2, Text *text) {
 		app->Error(85); // ERR_LOCALIZE_UNLOADED_TYPE
 	}
 	if (n2 < 0 || n2 > this->textCount[n]) {
+		std::fprintf(stderr, "[LOC] composeText invalid: type=%d id=%d count=%d\n", (int)n, (int)n2, (int)this->textCount[n]);
+		std::fflush(stderr);
 		app->Error(84); // ERR_LOCALIZE_INVALID_STRING
 	}
 	
@@ -507,6 +510,12 @@ void Localization::getCharIndices(char c, int* i, int* i2)
 		index1 = 141;
 		index2 = 125;
 		break;
+	}
+
+	// [LOC] Cyrillic byte range 0xBC-0xFF maps to glyph cells 144-211.
+	if (chr >= 0xBC) {
+		index1 = 144 + (chr - 0xBC);
+		index2 = 0;
 	}
 
 	*i = index1;

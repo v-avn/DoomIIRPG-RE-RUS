@@ -681,7 +681,7 @@ void VendingMachine::drawGameScreen(Graphics* graphics) {
 
     this->m_vendingButtons->Render(graphics);
     textBuff->setLength(0);
-    textBuff->append("OK");
+    textBuff->append("\xCA\xC6");
     graphics->drawString(textBuff, this->imgSubmitButton->width / 2 + 398, 160, 3);
 }
 
@@ -692,7 +692,7 @@ void VendingMachine::drawGameTopBar(Graphics* graphics, Text* text) {
     int x = app->canvas->screenRect[0] + 32;
 
     text->setLength(0);
-    text->append("Current Sum");
+    text->append("\xCE\xE1\xE6\xEF\xF5\xDC\xFB \xED\xEF\xE8\xE8\xDC");
     graphics->drawString(text, 240, 9, 3);
 
     int n4 = this->widthOfContainingBox - 33;
@@ -726,7 +726,7 @@ void VendingMachine::drawGameTopBar(Graphics* graphics, Text* text) {
     graphics->drawString(text, 300, 280, 3);
 
     text->setLength(0);
-    text->append("Hack Goal Sum =");
+    text->append("\xD2\xE1\xE7\xE1\xDE\xDC\xFB \xED\xEF\xE8\xE8\xDC =");
     graphics->drawString(text, 200, 280, 3);
 }
 
